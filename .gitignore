@@ -1,0 +1,7 @@
+.git/
+.git.invalid-empty/
+.agents/
+.codex/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

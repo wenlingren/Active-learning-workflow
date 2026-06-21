@@ -1,0 +1,113 @@
+#SOF
+variable dt equal 0.001
+variable tempdamp equal 100.0*${dt}
+variable Ndt_equilib equal 10000
+variable Ndt_stat equal 1
+variable tempset equal 1100.0
+variable presset equal 0.0
+variable seed equal 444
+variable thermofac equal 100.0 
+variable tempdamp equal ${thermofac}*${dt}
+variable presfac equal 1000.0 
+variable presdamp equal ${presfac}*${dt}
+#
+#
+# ---------- Initialize Simulation --------------------- 
+clear
+units metal
+dimension 3
+boundary p p p
+atom_style atomic 
+atom_modify map array
+
+# ---------- Create Atoms --------------------- 
+box tilt large
+read_data exp_dist_MD_lammps_2
+#
+#  0%
+change_box all x scale 1.00  y scale 1.00  z scale 1.00
+#
+# ---------- Define Interatomic Potential --------------------- 
+pair_style mlip mlip.ini 
+pair_coeff * * 
+
+neighbor 2.0 bin 
+neigh_modify delay 10 check yes 
+
+# ---------- Define computations and variables --------------------- 
+compute mypressure all pressure thermo_temp virial
+compute atomstress all stress/atom NULL
+compute mystress all reduce sum c_atomstress[1] c_atomstress[2] c_atomstress[3] c_atomstress[4] c_atomstress[5] c_atomstress[6]
+variable sxx equal -c_mystress[1]/vol
+variable str format sxx %22.12f
+variable syy equal -c_mystress[2]/vol
+variable str format syy %22.12f
+variable szz equal -c_mystress[3]/vol
+variable str format szz %22.12f
+variable sxy equal -c_mystress[4]/vol
+variable str format sxy %22.12f
+variable sxz equal -c_mystress[5]/vol
+variable str format sxz %22.12f
+variable syz equal -c_mystress[6]/vol
+variable str format syz %22.12f
+variable mystep equal step
+variable str format mystep %15d
+variable myetotal equal etotal
+variable str format myetotal %22.12f
+variable mytemp equal temp
+variable str format mytemp %22.12f
+variable myvol equal vol
+variable str format myvol %22.12f
+variable mypress equal press
+variable str format mypress %22.12f
+######################################
+reset_timestep  0
+timestep ${dt}
+velocity all create ${tempset} ${seed} dist gaussian mom yes rot yes
+##fix 1 all nve
+##
+##thermo_style custom step vol temp etotal press
+##thermo_modify format 1 %12d
+##thermo_modify format 2 %22.12f
+##thermo_modify format 3 %22.12f
+##thermo_modify format 4 %22.12f
+##thermo_modify format 5 %22.12f
+##run 1000
+##unfix 1
+
+reset_timestep  0
+fix 2 all npt temp ${tempset} ${tempset} ${tempdamp} x ${presset} ${presset} ${tempdamp} y ${presset} ${presset} ${tempdamp} z ${presset} ${presset} ${tempdamp} xy 0.0 0.0 ${tempdamp} yz 0.0 0.0 ${tempdamp} xz 0.0 0.0 ${tempdamp} couple none
+fix result all print 1 "${mystep} ${myvol} ${mypress} ${myetotal} ${sxx} ${syy} ${szz} ${syz} ${sxz} ${sxy}" file step_vol_energy_press.out
+
+
+run ${Ndt_equilib}
+unfix 2
+
+#fix nve all nve
+#fix result all print 1 "${mystep} ${myvol} ${mypress} ${myetotal} ${sxx} ${syy} ${szz} ${syz} ${sxz} ${sxy}" file step_vol_energy_press.out
+#dump nve_data_dump all custom 100 nve_atom_positions.dat id type x y z ix iy iz
+#run 
+#unfix nve
+
+
+
+# NpT 600 K -> 700 K
+#reset_timestep  0
+#fix npt all npt temp 600 700 ${tempdamp} iso ${presset} ${presset} ${presdamp}
+#fix npt_data all print 100 "${mystep} ${mytemp} ${myvol} ${mypress} ${myetotal}" file npt_4.out
+#run ${Ndt_npt}
+#unfix npt
+#unfix npt_data
+## NVE at 600 K
+#reset_timestep  0
+#fix nve all nve
+#fix nve_data all print 100 "${mystep} ${mytemp} ${myvol} ${mypress} ${myetotal}" file nve_4.out
+#dump nve_data_dump all custom 100 nve_4_atom_positions.dat id type x y z ix iy iz
+#run ${Ndt_nve}
+#unfix nve
+#unfix nve_data
+#undump nve_data_dump
+
+
+#EOF 
+

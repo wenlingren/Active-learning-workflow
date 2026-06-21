@@ -1,0 +1,9 @@
+OUTCAR filter=lfs diff=lfs merge=lfs -text
+**/OUTCAR filter=lfs diff=lfs merge=lfs -text
+vasprun.xml filter=lfs diff=lfs merge=lfs -text
+**/vasprun.xml filter=lfs diff=lfs merge=lfs -text
+*.cfgs_preselected filter=lfs diff=lfs merge=lfs -text
+log.lammps filter=lfs diff=lfs merge=lfs -text
+**/log.lammps filter=lfs diff=lfs merge=lfs -text
+*.xml filter=lfs diff=lfs merge=lfs -text
+*.cfgs filter=lfs diff=lfs merge=lfs -text
